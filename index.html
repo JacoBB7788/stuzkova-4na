@@ -128,8 +128,8 @@ a.sheet-link { color: var(--red-soft); font-weight: 600; justify-self: start; }
 
 /* Bottom tab bar */
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
-.tabbar nav { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); height: var(--tabbar-h); }
-.tabbar button { background: none; border: none; border-radius: 0; color: var(--muted); display: grid; justify-items: center; align-content: center; gap: 3px; padding: 6px 2px; font-size: 11px; font-weight: 600; letter-spacing: .02em; position: relative; }
+.tabbar nav { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: var(--tabbar-h); }
+.tabbar button { background: none; border: none; border-radius: 0; color: var(--muted); display: grid; justify-items: center; align-content: center; gap: 3px; padding: 6px 0; font-size: 10.5px; font-weight: 600; letter-spacing: .02em; position: relative; }
 .tabbar button svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .tabbar button[aria-current="page"] { color: var(--fg); }
 .tabbar button[aria-current="page"]::before { content: ""; position: absolute; top: 0; left: 25%; right: 25%; height: 2px; background: var(--red); }
@@ -152,6 +152,48 @@ ul.order .bar { height: 3px; background: var(--line); border-radius: 99px; margi
 ul.order .bar i { display: block; height: 100%; background: var(--red); }
 .order-total { display: flex; align-items: center; gap: 12px; border-color: var(--red); }
 .order-total b { font-family: var(--font-mono); font-size: 22px; white-space: nowrap; }
+.act-n { font-family: var(--font-display); font-size: 28px; color: var(--red); width: 24px; flex: none; text-align: center; line-height: 1; }
+.prog-head { text-align: center; padding-top: 18px; }
+.prog-date { color: var(--red-soft); font-weight: 600; font-size: 14px; }
+.prog-head h2 { font-family: var(--font-display); font-weight: 600; font-size: clamp(38px, 9vw, 60px); line-height: 1; margin: 8px 0 10px; text-wrap: balance; }
+.prog-head h2 em { display: block; font-style: italic; font-weight: 500; color: var(--red); }
+.prog-head p { margin: 0 auto; max-width: 44ch; color: var(--muted); }
+.prog-nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.prog-nav button { background: rgba(20, 12, 14, .7); color: var(--fg); border: 1px solid var(--line); border-radius: 999px; padding: 9px 15px; font-size: 14px; }
+.prog-nav button:hover { border-color: var(--red); filter: none; }
+.prog-bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: rgba(10, 8, 9, .94); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.prog-bar label { font-size: 14px; color: var(--muted); display: block; }
+.prog-bar select { width: auto; flex: 1 1 160px; }
+.prog-stat { font-size: 14px; color: var(--muted); }
+.prog-stat b { color: var(--fg); }
+.prog-act { background: none; border: none; box-shadow: none; padding: 0; gap: 0; }
+.act-head { display: flex; align-items: baseline; gap: 14px; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+.act-head b { font-family: var(--font-display); font-size: 44px; line-height: 1; color: var(--red); font-weight: 600; }
+.act-head h3 { font-family: var(--font-display); font-weight: 600; font-size: clamp(26px, 5vw, 32px); line-height: 1.1; margin: 0; text-transform: none; letter-spacing: 0; color: var(--fg); display: block; }
+.act-head h3 span { display: block; font-family: var(--font-body); font-size: 13px; color: var(--muted); font-weight: 400; margin-top: 4px; }
+.prog-act ol { list-style: none; margin: 0; padding: 0; }
+li.pt { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0 12px; padding: 16px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+li.pt .n { font-family: var(--font-display); font-size: 28px; line-height: 1; text-align: right; padding-top: 2px; }
+li.pt.key .n { color: var(--red-soft); }
+li.pt h4 { margin: 0 0 6px; font-size: 18px; line-height: 1.3; }
+li.pt.ok h4 { text-decoration: line-through; text-decoration-color: var(--red); opacity: .75; }
+li.pt p { margin: 0 0 6px; color: var(--muted); max-width: 62ch; }
+li.pt .who { color: var(--fg); }
+li.pt .tip { border-left: 2px solid var(--red); padding-left: 10px; color: var(--fg); font-size: 15px; }
+.tag { display: inline-block; font-size: 12px; font-weight: 700; color: var(--bg); background: var(--red-soft); border-radius: 3px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; }
+.prog-sub { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.prog-sub li { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
+.prog-sub strong { display: block; margin-bottom: 3px; }
+.prog-sub p { margin: 0; }
+.pt-tasks { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pchip { display: inline-flex; align-items: center; background: #2a0d13; border: 1px solid #5a1a24; color: var(--fg); border-radius: 999px; padding: 5px 12px; font-size: 14px; font-weight: 600; }
+.add-btn { background: none; border: 1px dashed var(--line); color: var(--muted); border-radius: 999px; padding: 6px 12px; font-size: 14px; min-height: 34px; }
+.add-btn:hover { border-color: var(--red); color: var(--fg); filter: none; }
+.pt-done { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-left: auto; cursor: pointer; font-weight: 500; }
+.pt-done input { accent-color: var(--red); width: 18px; height: 18px; }
+li.pt .editor { margin-top: 10px; }
+.chip-btn.on { background: var(--red); border-color: var(--red); color: var(--on-red); }
+@media (max-width: 600px) { li.pt { grid-template-columns: 32px minmax(0, 1fr); gap: 0 10px; } li.pt .n { font-size: 24px; } .act-head b { font-size: 36px; } }
 .plan-wrap { padding: 8px; }
 svg.plan { width: 100%; height: auto; display: block; font-family: var(--font-body); }
 svg.plan .floor { fill: #120e10; }
@@ -231,7 +273,7 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
   let version = (cached && cached.version) || "", pending = null, loaded = !!cached, loadError = "";
   function normalize() {
     data.settings = data.settings || {};
-    ["tasks", "students", "teachers", "allergies", "program", "expenses", "log", "catalog", "seats"].forEach((k) => { data[k] = Array.isArray(data[k]) ? data[k] : []; });
+    ["tasks", "students", "teachers", "allergies", "program", "expenses", "log", "catalog", "seats", "points"].forEach((k) => { data[k] = Array.isArray(data[k]) ? data[k] : []; });
     data.teachers.forEach((t) => { t.invited = { "Áno": "Pozvaný", "Nevyriešené": "Nepozvaný", "Nie": "Nepozýva sa" }[t.invited] || t.invited || "Nepozvaný"; });
   }
   normalize();
@@ -268,6 +310,7 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
   const TABS = [
     { id: "domov", label: "Domov", icon: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>' },
     { id: "ulohy", label: "Úlohy", icon: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>' },
+    { id: "program", label: "Program", icon: '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h4"/>' },
     { id: "hostia", label: "Hostia", icon: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5a3 3 0 010 6M18 14c2 .8 3 3 3 6"/>' },
     { id: "sala", label: "Sála", icon: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M7 8v8M11 9h7M11 15h7"/><circle cx="5" cy="9" r=".6"/><circle cx="5" cy="15" r=".6"/>' },
     { id: "napoje", label: "Nápoje", icon: '<path d="M7 3h10l-1 7a4 4 0 01-8 0z"/><path d="M12 14v7M8 21h8"/>' },
@@ -452,9 +495,10 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     const today = new Date().toISOString().slice(0, 10);
     const upcoming = data.tasks.filter((x) => x.due && x.status !== "Hotové").sort((a, b) => a.due.localeCompare(b.due)).slice(0, 4);
     if (upcoming.length) body += '<section><h3>Najbližšie termíny</h3><ul class="list">' + upcoming.map((x) => row("tasks", x, '<span class="num" style="width:52px;flex:none;color:' + (x.due < today ? "var(--warn)" : "var(--red-soft)") + '">' + fmtDate(x.due) + '</span><div class="grow">' + esc(x.title) + (x.who ? '<div class="sub">' + esc(x.who) + "</div>" : "") + "</div>" + statusChip(x.status))).join("") + "</ul></section>";
-    const k = (v) => { const [h, m] = String(v).split(":").map(Number); return (h < 6 ? 1440 : 0) + (h || 0) * 60 + (m || 0); };
-    const prog = [...data.program].sort((a, b) => k(a.time) - k(b.time));
-    body += "<section><h3>Program večera</h3>" + (prog.length ? '<ul class="list">' + prog.map((p) => row("program", p, '<span class="time">' + esc(p.time) + '</span><div class="grow">' + esc(p.title) + "</div>")).join("") + "</ul>" : '<div class="empty">Program večera ešte nie je zverejnený.</div>') + addBlock("program", "Pridať bod programu") + "</section>";
+    const pst = pointState(), pAssigned = PROGRAM.reduce((n, a) => n + a.points.filter((x) => pst[x.id].names.length).length, 0);
+    body += '<section><h3>Program večera <button type="button" class="ghost small" data-go="program">Otvoriť</button></h3><ul class="list">' +
+      PROGRAM.map((a) => '<li><span class="act-n">' + a.n + '</span><div class="grow">' + esc(a.title) + '<div class="sub">' + a.points.map((x) => esc(x.title)).slice(0, 4).join(" · ") + (a.points.length > 4 ? " …" : "") + "</div></div></li>").join("") +
+      '</ul><p class="note" style="margin:0">Priradené ' + pAssigned + " z " + PROGRAM_COUNT + " bodov.</p></section>";
     return html + pageWrap(body);
   }
 
@@ -548,6 +592,91 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     });
     html += '<section class="order-total"><div class="grow">Spolu za objednávku<div class="sub">' + (alko.pcs + nealko.pcs) + " ks nápojov + zálohy · ceny s DPH</div></div><b>" + eur(all.total) + "</b></section>";
     return pageWrap(html);
+  }
+
+  /* ---------- Evening programme ---------- */
+  // The running order of the night; who is responsible for each point is stored per point in the sheet.
+  const P = (id, title, paras, opts) => Object.assign({ id, title, paras }, opts || {});
+  const PROGRAM = [
+    { n: 1, anchor: "slavnostna", short: "Slávnostná časť", title: "Slávnostná časť", sub: "Oficiálny začiatok večera", points: [
+      P("p1", "Príchod hostí a usádzanie", [["Určení žiaci", " vítajú pri vchode rodičov, príbuzných, triednu učiteľku, vedenie školy a pozvaných pedagógov."], "Pomôžu so šatňou a odprevadia hostí k stolom podľa zasadacieho poriadku."]),
+      P("p2", "Slávnostný nástup maturantov", ["Po úvodnom slove moderátora prichádzajú maturanti do sály v spoločenskom oblečení na vybranú hudbu a zoradia sa na určené miesto."]),
+      P("p3", "Príhovory", [["Rečníci:", " riaditeľ školy, triedna učiteľka, zástupca rodičov, zástupca triedy (predseda alebo vybraný rečník)."]], { tip: "Stručne a vecne: 2 – 3 minúty na rečníka." }),
+      P("p4", "Šerpovanie", ["Maturanti odovzdávajú slávnostné šerpy triednej učiteľke a riaditeľovi školy, prípadne krstným rodičom z radov učiteľov."]),
+      P("p5", "Stužkovanie", ["Triedna učiteľka pripína každému maturantovi zelenú stužku, symbol nádeje na úspešnú maturitu.", ["Úlohy:", " jeden maturant alebo moderátor číta mená, ďalší drží podnos so stužkami."], "Po pripnutí podanie ruky (aj s riaditeľom) a návrat do zostavy."], { tag: "Hlavný bod" }),
+      P("p6", "Gaudeamus igitur", ["Spoločný spev študentskej hymny, často aj s pedagógmi a rodičmi."]),
+      P("p7", "Poďakovanie, kvety a prípitok", ["Odovzdanie kvetov a poďakovanie učiteľom a rodičom. Maturanti si vezmú ružu a pohár.", ["Prípitok:", " zástupca rodičov alebo triedna učiteľka."]]),
+      P("p8", "Prvý tanec", ["Maturanti vyzývajú do tanca rodičov, potom pedagógov (valčík alebo iný slávnostný tanec).", "Po tanci spoločné fotenie a prechod k stolom."]),
+    ] },
+    { n: 2, anchor: "vecera", short: "Večera a program", title: "Večera a program triedy", sub: "Večer sa uvoľňuje", points: [
+      P("p9", "Slávnostná večera", ["Hlavný chod podľa menu dohodnutého so sálou alebo cateringom."]),
+      P("p10", "Program maturantov", ["Pripravené čísla triedy: scénky, paródie zo školského života, videá, kvízy, tanec alebo častušky o spolužiakoch a učiteľoch."], { tip: "Striedať s tanečnými kolami, aby sála nestrácala energiu." }),
+    ] },
+    { n: 3, anchor: "zabava", short: "Zábava a polnoc", title: "Zábava, polnoc a záver", sub: "Až do rána", points: [
+      P("p11", "Voľná zábava a tombola", ["Tanec, rozhovory a žrebovanie tomboly (ceny od rodičov, školy alebo sponzorov)."]),
+      P("p12", "Polnočný program", ["Polnočné prekvapenie triedy a tradičné zvyky:"], { tag: "Polnoc", subs: [
+        ["Rozbíjanie džbánu", "Triedna učiteľka otvorí šampanské a preleje ho do džbánu. Maturanti v kruhu (v triednych tričkách) si ho podávajú a dopijú. Potom sa džbán rozbije a črepiny sa zbierajú pre šťastie. Pozor na ostré hrany."],
+        ["Katovanie", "Symbolické zúčtovanie so školskými krivdami a žartovné požiadavky triedy (napr. voľno po stužkovej), ktoré triedna učiteľka „odsúhlasí“."],
+        ["Darček pre triednu učiteľku", "Odovzdanie spoločného darčeka na pamiatku."]] }),
+      P("p13", "Záverečná zábava a rozlúčka", ["Voľný tanec a zábava až do neskorej noci alebo rána, podľa dohody so sálou."]),
+    ] },
+  ];
+  const PROGRAM_COUNT = PROGRAM.reduce((n, a) => n + a.points.length, 0);
+  const NAME_SEP = "; ";
+  function pointState() {
+    const rows = Object.fromEntries(data.points.map((r) => [r.id, r]));
+    const out = {};
+    PROGRAM.forEach((a) => a.points.forEach((x) => {
+      const r = rows[x.id] || {};
+      out[x.id] = { names: String(r.names || "").split(NAME_SEP).map((n) => n.trim()).filter(Boolean), done: r.done === "Áno" };
+    }));
+    return out;
+  }
+  // Everyone who can be given a programme point: class, teachers, parents and +1, plus names already used.
+  function programPeople(st) {
+    const set = new Set();
+    data.students.forEach((s) => { set.add(s.name); [s.parent1, s.parent2, s.plusOne].filter(Boolean).forEach((n) => set.add(n)); });
+    data.teachers.forEach((t) => set.add(t.name));
+    Object.values(st).forEach((v) => v.names.forEach((n) => set.add(n)));
+    return [...set].filter(Boolean).sort((a, b) => a.localeCompare(b, "sk"));
+  }
+  function pageProgram() {
+    const st = pointState(), people = programPeople(st), f = ui.progWho || "";
+    const assigned = Object.values(st).filter((v) => v.names.length).length, done = Object.values(st).filter((v) => v.done).length;
+    const venue = data.settings.venue || "Atrium Trenčianska Teplá";
+    let html = '<header class="prog-head"><div class="prog-date">11. 12. 2026 · ' + esc(venue) + '</div><h2>Program stužkovej <em>' + esc(data.settings.className || "4.NA") + "</em></h2>" +
+      "<p>Osnova celého večera. Ku každému bodu priraď, kto ho má na starosti.</p></header>" +
+      '<nav class="prog-nav" aria-label="Časti večera">' + PROGRAM.map((a) => '<button type="button" data-act="prog-jump" data-id="' + a.anchor + '">' + a.n + " · " + esc(a.short) + "</button>").join("") + "</nav>" +
+      '<div class="prog-bar"><label for="prog-who">Zobraziť úlohy pre</label><select id="prog-who"><option value="">všetkých</option>' +
+      people.map((n) => '<option' + (n === f ? " selected" : "") + ">" + esc(n) + "</option>").join("") + '</select><span class="prog-stat">' +
+      (f ? (() => { const c = PROGRAM.reduce((n, a) => n + a.points.filter((x) => st[x.id].names.includes(f)).length, 0); return "<b>" + c + "</b> " + (c === 1 ? "bod" : c >= 2 && c <= 4 ? "body" : "bodov"); })() + " má na starosti <b>" + esc(f) + "</b>"
+        : "Priradené <b>" + assigned + " / " + PROGRAM_COUNT + "</b> · pripravené <b>" + done + "</b>") + "</span></div>";
+    PROGRAM.forEach((a) => {
+      const pts = a.points.filter((x) => !f || st[x.id].names.includes(f));
+      if (!pts.length) return;
+      html += '<section class="prog-act" id="act-' + a.anchor + '"><div class="act-head"><b>' + a.n + "</b><h3>" + esc(a.title) + "<span>" + esc(a.sub) + "</span></h3></div><ol>" +
+        pts.map((x) => pointHTML(x, st[x.id], people)).join("") + "</ol></section>";
+    });
+    if (f && !PROGRAM.some((a) => a.points.some((x) => st[x.id].names.includes(f)))) html += '<div class="empty">' + esc(f) + " zatiaľ nemá priradený žiadny bod.</div>";
+    return pageWrap(html);
+  }
+  function pointHTML(x, s, people) {
+    const num = x.id.slice(1), para = (p) => "<p>" + (Array.isArray(p) ? '<span class="who">' + esc(p[0]) + "</span>" + esc(p[1]) : esc(p)) + "</p>";
+    let h = '<li class="pt' + (x.tag ? " key" : "") + (s.done ? " ok" : "") + '"><div class="n">' + num + '</div><div><h4>' + esc(x.title) + (x.tag ? ' <span class="tag">' + esc(x.tag) + "</span>" : "") + "</h4>" +
+      x.paras.map(para).join("") + (x.tip ? '<p class="tip">' + esc(x.tip) + "</p>" : "") +
+      (x.subs ? '<ul class="prog-sub">' + x.subs.map(([t, d]) => "<li><strong>" + esc(t) + "</strong><p>" + esc(d) + "</p></li>").join("") + "</ul>" : "") +
+      '<div class="pt-tasks">' + (s.names.length ? s.names.map((n) => '<span class="pchip">' + esc(n) + "</span>").join("") : '<span class="sub">Nikto nepriradený</span>') +
+      '<button type="button" class="add-btn" data-act="open" data-kind="point" data-id="' + x.id + '">' + (s.names.length ? "Upraviť" : "+ Priradiť") + "</button>" +
+      '<label class="pt-done"><input type="checkbox" data-act="point-done" data-id="' + x.id + '"' + (s.done ? " checked" : "") + "> Pripravené</label></div>";
+    if (ui.edit && ui.edit.kind === "point" && ui.edit.id === x.id) {
+      const sel = new Set(ui.pointSel || s.names);
+      h += '<form class="editor" data-kind="point" data-id="' + x.id + '"><div class="pick-names">' +
+        people.map((n) => '<button type="button" class="chip-btn' + (sel.has(n) ? " on" : "") + '" data-act="point-toggle" data-name="' + esc(n) + '" aria-pressed="' + sel.has(n) + '">' + esc(n) + "</button>").join("") + "</div>" +
+        '<label>Iné meno<input id="point-new" autocomplete="off" placeholder="napíš a ťukni Pridať"></label><div class="actions" style="grid-column:auto;align-self:end"><button type="button" class="ghost" data-act="point-add">Pridať</button></div>' +
+        '<label>Kto upravuje<input id="ed-by" list="dl-people" autocomplete="off" required placeholder="tvoje meno" value="' + esc(whoAmI()) + '"></label>' +
+        '<div class="actions"><button type="submit"' + (ui.busy ? " disabled" : "") + '>Uložiť</button><button type="button" class="ghost" data-act="cancel">Zavrieť</button></div></form>';
+    }
+    return h + "</div></li>";
   }
 
   /* ---------- Seating plan ---------- */
@@ -708,7 +837,7 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
   /* ---------- Render ---------- */
   function render() {
     const active = document.activeElement && document.activeElement.id;
-    const pages = { domov: pageDomov, ulohy: pageUlohy, hostia: pageHostia, sala: pageSala, napoje: pageNapoje, peniaze: pagePeniaze };
+    const pages = { domov: pageDomov, ulohy: pageUlohy, program: pageProgram, hostia: pageHostia, sala: pageSala, napoje: pageNapoje, peniaze: pagePeniaze };
     const updated = data.updated ? new Date(data.updated).toLocaleString("sk-SK", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
     const people = [...new Set(["Všetci", ...data.students.map((s) => s.name), ...data.teachers.map((t) => t.name)])];
     const main = !loaded ? '<div class="loading"><b>Stužková 4.NA</b><span>' + (loadError ? "Nepodarilo sa načítať údaje (" + esc(loadError) + "). Skúšam znova…" : "Načítavam údaje triedy…") + "</span>" + (loadError ? '<button type="button" onclick="location.reload()">Skúsiť hneď</button>' : "") + "</div>" : installHTML() + pages[ui.tab]();
@@ -753,6 +882,15 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
       return;
     }
     const kind = form.dataset.kind; if (!kind) return;
+    if (kind === "point") {
+      const by = $("ed-by").value.trim(); store.set("stuzkova-meno", by);
+      const names = [...(ui.pointSel || pointState()[form.dataset.id].names)];
+      const id = form.dataset.id; ui.edit = null; ui.pointSel = null;
+      const row = data.points.find((r) => r.id === id);
+      if (row) row.names = names.join(NAME_SEP); else data.points.push({ id, names: names.join(NAME_SEP), done: "" });
+      persist("saveItem", ["points", { id, names: names.join(NAME_SEP) }, by]);
+      return;
+    }
     if (kind === "seat") { saveSeat(form.dataset.id, form.dataset.table, $("seat-name").value.trim(), $("ed-by").value.trim()); return; }
     const col = COLLECTION[kind] || kind, id = form.dataset.id;
     const by = $("ed-by").value.trim(); store.set("stuzkova-meno", by);
@@ -784,7 +922,7 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     const el = ev.target.closest("[data-act]"); if (!el) return;
     const act = el.dataset.act;
     if (act === "open") {
-      const k = el.dataset.kind, id = el.dataset.id;
+      const k = el.dataset.kind, id = el.dataset.id; ui.pointSel = null;
       ui.edit = isOpen(k, id) ? null : { kind: k, id };
       if (!ui.edit && pending) { applyServer(pending); pending = null; }
       render();
@@ -794,6 +932,18 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     }
     if (act === "cancel") { ui.edit = null; if (pending) { applyServer(pending); pending = null; } render(); return; }
     if (act === "news-all") { ui.newsAll = true; render(); return; }
+    if (act === "prog-jump") { const sec = $("act-" + el.dataset.id); if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (act === "point-toggle") {
+      const n = el.dataset.name, sel = new Set(ui.pointSel || pointState()[ui.edit.id].names);
+      sel.has(n) ? sel.delete(n) : sel.add(n); ui.pointSel = [...sel];
+      el.classList.toggle("on", sel.has(n)); el.setAttribute("aria-pressed", sel.has(n)); return;
+    }
+    if (act === "point-add") {
+      const i = $("point-new"), n = i ? i.value.trim().replace(/\s+/g, " ").slice(0, 60) : "";
+      if (!n) return;
+      const sel = new Set(ui.pointSel || pointState()[ui.edit.id].names); sel.add(n); ui.pointSel = [...sel];
+      const by = $("ed-by") ? $("ed-by").value : ""; render(); if ($("ed-by")) $("ed-by").value = by; return;
+    }
     if (act === "seat-pick") { const i = $("seat-name"); if (i) i.value = el.dataset.name; return; }
     if (act === "seat-free") {
       const id = el.dataset.id, by = ($("ed-by") && $("ed-by").value.trim()) || whoAmI();
@@ -820,6 +970,16 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     }
   });
 
+  document.addEventListener("change", (ev) => {
+    const el = ev.target;
+    if (el.id === "prog-who") { ui.progWho = el.value; render(); return; }
+    if (el.dataset && el.dataset.act === "point-done") {
+      const id = el.dataset.id, done = el.checked ? "Áno" : "";
+      const row = data.points.find((r) => r.id === id);
+      if (row) row.done = done; else data.points.push({ id, names: "", done });
+      persist("saveItem", ["points", { id, done }, whoAmI() || "neznámy"], done ? "Označené ako pripravené" : "Uložené");
+    }
+  });
   document.addEventListener("input", (ev) => { if (ev.target.classList && ev.target.classList.contains("qty")) updatePickTotal(); });
 
   // Horizontal swipe switches tabs; ignored inside forms and segmented controls.

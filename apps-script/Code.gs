@@ -22,6 +22,8 @@ const SHEETS = {
                labels: ['ID', 'Čas', 'Bod programu'] },
   seats:     { name: 'Zasadací poriadok', cols: ['id', 'name', 'table'],
                labels: ['Miesto', 'Meno', 'Stôl'] },
+  points:    { name: 'Program večera', cols: ['id', 'names', 'done'],
+               labels: ['Bod', 'Kto má na starosti', 'Pripravené'] },
 };
 const SETTINGS_SHEET = 'Nastavenia';
 const LOG_SHEET = 'Záznam zmien';
@@ -185,7 +187,7 @@ function createSheet(ss, kind) {
   const rows = (SEED[kind] || []).map(function (it) { return def.cols.map(function (c) { return clean(it[c]); }); });
   if (rows.length) sh.getRange(2, 1, rows.length, def.cols.length).setValues(rows);
   sh.setFrozenRows(1);
-  if (kind !== 'seats') sh.hideColumns(1);
+  if (kind !== 'seats' && kind !== 'points') sh.hideColumns(1);
 }
 
 // Po aktualizácii skriptu doplní nové hárky a stĺpce do existujúcej tabuľky, údaje nechá tak.
