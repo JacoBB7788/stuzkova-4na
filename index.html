@@ -707,7 +707,9 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     return pageWrap(html);
   }
   // Tombola prizes and who brings each; "Vybavené" is stored per prize in the Program večera sheet (ids tb1…tb20).
-  const TOMBOLA = { tickets: 260, price: "po 5 / 10", prizes: [
+  // One ticket costs 1 €, sold in bundles of 5 or 10; a price saved in the settings overrides it.
+  const ticketPrice = () => Number(data.settings.ticketPrice) || 1;
+  const TOMBOLA = { tickets: 260, price: "predáva sa po 5 alebo 10", prizes: [
     ["Zbierka mincí", "Zian Gavenda"], ["Relaxný balíček", "Samuel Petrík"], ["Sex balíček", "Jakub Oslanec"], ["Vitamínový balíček", "Samuel Marčák"],
     ["Alko balíček", "Dominik Divinský"], ["Po opici balíček", "Yaroslav Ohorodniichuk"], ["Sladký balíček", "Sebastián Halas"], ["Slaný balíček", "Dominik Dúžek"],
     ["Auto balíček", "Seán Kubát"], ["Posteľný balíček", "Richard Blaško"], ["Balíček SOS", "Alexander Heglas"], ["Kávový balíček", "Miroslav Sekáč"],
@@ -717,7 +719,7 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
   function tombolaHTML() {
     const done = Object.fromEntries(data.points.filter((r) => r.id.startsWith("tb")).map((r) => [r.id, r.done === "Áno"]));
     const n = TOMBOLA.prizes.filter((_, i) => done["tb" + (i + 1)]).length;
-    return '<div class="songs" id="tombola"><div class="songs-head"><strong>Tombola</strong><span class="sub">' + TOMBOLA.tickets + " lístkov · " + esc(TOMBOLA.price) + "</span>" +
+    return '<div class="songs" id="tombola"><div class="songs-head"><strong>Tombola</strong><span class="sub">' + TOMBOLA.tickets + " lístkov · 1 lístok " + eur(ticketPrice()) + " · " + esc(TOMBOLA.price) + "</span>" +
       '<span class="chip ' + (n === TOMBOLA.prizes.length ? "ok" : "warn") + '" style="margin-left:auto">vybavené ' + n + "/" + TOMBOLA.prizes.length + "</span></div>" +
       '<div class="progress" aria-hidden="true"><i style="width:' + (n / TOMBOLA.prizes.length * 100) + '%"></i></div><ol class="prizes">' +
       TOMBOLA.prizes.map(([prize, who], i) => {
@@ -727,7 +729,7 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
       }).join("") + "</ol>" + salesHTML() + "</div>";
   }
   function recordSale(n, amount) {
-    const price = Number(data.settings.ticketPrice) || 0;
+    const price = ticketPrice();
     const amt = amount == null ? n * price : amount;
     const sale = { id: uid(), at: String(Date.now()), seller: whoAmI() || "predaj", tickets: String(n), amount: String(Math.round(amt * 100) / 100), note: "" };
     ui.saleN = null;
@@ -735,7 +737,7 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
   }
   // Ticket sales at the ball: quick +5/+10 buttons, totals per seller and a log of every sale.
   function salesHTML() {
-    const price = Number(data.settings.ticketPrice) || 0;
+    const price = ticketPrice();
     const sales = [...data.sales].sort((a, b) => Number(b.at) - Number(a.at));
     const sold = sales.reduce((n, x) => n + (Number(x.tickets) || 0), 0), money = sales.reduce((n, x) => n + (Number(x.amount) || 0), 0);
     const left = Math.max(0, TOMBOLA.tickets - sold);
@@ -1128,7 +1130,7 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     }
   });
   document.addEventListener("input", (ev) => {
-    if (ev.target.id === "sale-n") { const n = Math.floor(Number(ev.target.value) || 0), price = Number(data.settings.ticketPrice) || 0; ui.saleN = n || null; if (price && $("sale-amount")) $("sale-amount").value = n ? Math.round(n * price * 100) / 100 : ""; } if (ev.target.classList && ev.target.classList.contains("qty")) updatePickTotal(); });
+    if (ev.target.id === "sale-n") { const n = Math.floor(Number(ev.target.value) || 0), price = ticketPrice(); ui.saleN = n || null; if (price && $("sale-amount")) $("sale-amount").value = n ? Math.round(n * price * 100) / 100 : ""; } if (ev.target.classList && ev.target.classList.contains("qty")) updatePickTotal(); });
 
   // Horizontal swipe switches tabs; ignored inside forms and segmented controls.
   let touch = null;
