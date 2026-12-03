@@ -195,6 +195,11 @@ li.pt .editor { margin-top: 10px; }
 .songs { margin-top: 12px; display: grid; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
 .songs-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .songs-head .ghost { margin-left: auto; }
+.sale-quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sale-quick button.big { display: flex; flex-direction: column; gap: 2px; align-items: center; padding: 16px 8px; white-space: normal; min-width: 0; text-align: center; }
+.sale-quick small { font-weight: 500; font-size: 13px; opacity: .85; }
+.sale-other { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+@media (max-width: 420px) { .sale-other { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .sales { display: grid; gap: 10px; border-top: 1px solid var(--red); padding-top: 12px; margin-top: 4px; }
 ol.prizes { list-style: none; margin: 0; padding: 0; display: grid; }
 ol.prizes li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
@@ -707,13 +712,19 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
           '<label class="pt-done"><input type="checkbox" data-act="prize-done" data-id="' + id + '"' + (ok ? " checked" : "") + "> Vybavené</label></li>";
       }).join("") + "</ol>" + salesHTML() + "</div>";
   }
+  function recordSale(n, amount) {
+    const price = Number(data.settings.ticketPrice) || 0;
+    const amt = amount == null ? n * price : amount;
+    const sale = { id: uid(), at: String(Date.now()), seller: whoAmI() || "predaj", tickets: String(n), amount: String(Math.round(amt * 100) / 100), note: "" };
+    data.sales.push(sale); ui.saleN = null;
+    persist("saveItem", ["sales", sale, whoAmI() || "predaj tomboly"], "Zapísané: " + n + " lístkov za " + eur(amt));
+  }
   // Ticket sales at the ball: quick +5/+10 buttons, totals per seller and a log of every sale.
   function salesHTML() {
     const price = Number(data.settings.ticketPrice) || 0;
     const sales = [...data.sales].sort((a, b) => Number(b.at) - Number(a.at));
     const sold = sales.reduce((n, x) => n + (Number(x.tickets) || 0), 0), money = sales.reduce((n, x) => n + (Number(x.amount) || 0), 0);
     const left = Math.max(0, TOMBOLA.tickets - sold);
-    const bySeller = {}; sales.forEach((x) => { const k = x.seller || "neznámy"; bySeller[k] = bySeller[k] || { t: 0, m: 0 }; bySeller[k].t += Number(x.tickets) || 0; bySeller[k].m += Number(x.amount) || 0; });
     const time = (t) => t ? new Date(Number(t)).toLocaleString("sk-SK", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
     let h = '<div class="sales"><div class="songs-head"><strong>Predaj lístkov</strong><span class="sub">' + (price ? "lístok " + eur(price) : "cenu lístka nastav na Domove") + "</span></div>" +
       '<div class="stats"><div class="stat"><b>' + sold + "/" + TOMBOLA.tickets + "</b><span>predaných lístkov</span></div>" +
@@ -721,17 +732,13 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
       '<div class="stat"><b>' + eur(money) + "</b><span>vybraté</span></div>" +
       '<div class="stat"><b>' + sales.length + "</b><span>predajov</span></div></div>" +
       '<div class="progress" aria-hidden="true"><i style="width:' + Math.min(100, sold / TOMBOLA.tickets * 100) + '%"></i></div>';
-    h += '<form class="editor" data-kind="sale"><div class="actions" style="grid-column:1/-1">' +
-      [5, 10].map((n) => '<button type="button" class="ghost" data-act="sale-qty" data-n="' + n + '">+' + n + " lístkov</button>").join("") + "</div>" +
-      '<label>Počet lístkov<input id="sale-n" type="number" min="1" step="1" inputmode="numeric" required value="' + esc(ui.saleN || "") + '"></label>' +
-      '<label>Suma (€)<input id="sale-amount" type="number" min="0" step="any" inputmode="decimal" value="' + esc(ui.saleN && price ? ui.saleN * price : "") + '"></label>' +
-      '<label>Predal<input id="sale-by" list="dl-people" autocomplete="off" required placeholder="tvoje meno" value="' + esc(whoAmI()) + '"></label>' +
-      '<label>Poznámka<input id="sale-note" autocomplete="off" placeholder="napr. komu"></label>' +
-      '<div class="actions"><button type="submit"' + (ui.busy ? " disabled" : "") + ">Zapísať predaj</button></div></form>";
-    const sellers = Object.entries(bySeller).sort((a, b) => b[1].t - a[1].t);
-    if (sellers.length) h += '<div class="who-at"><strong>Podľa predajcu</strong><ul class="list">' + sellers.map(([n, v]) => '<li><div class="grow">' + esc(n) + '</div><span class="num">' + v.t + " ks · " + eur(v.m) + "</span></li>").join("") + "</ul></div>";
-    if (sales.length) h += '<div class="who-at"><strong>Všetky predaje</strong><ul class="list">' + sales.map((x) => '<li><div class="grow">' + esc(x.tickets) + " lístkov · " + eur(x.amount) +
-      '<div class="sub">' + esc(x.seller) + " · " + time(x.at) + (x.note ? " · " + esc(x.note) : "") + '</div></div><button type="button" class="ghost small" data-act="sale-del" data-id="' + esc(x.id) + '">Zmazať</button></li>').join("") + "</ul></div>";
+    h += '<div class="sale-quick">' + [5, 10].map((n) => '<button type="button" class="big" data-act="sale-quick" data-n="' + n + '"' + (ui.busy ? " disabled" : "") + ">Predať " + n + " lístkov" +
+      (price ? "<small>" + eur(n * price) + "</small>" : "") + "</button>").join("") + "</div>" +
+      '<form class="editor sale-other" data-kind="sale"><label>Iný počet lístkov<input id="sale-n" type="number" min="1" step="1" inputmode="numeric" required value="' + esc(ui.saleN || "") + '"></label>' +
+      '<label>Suma (€)<input id="sale-amount" type="number" min="0" step="any" inputmode="decimal" placeholder="' + (price ? "podľa ceny" : "napíš sumu") + '" value="' + esc(ui.saleN && price ? ui.saleN * price : "") + '"></label>' +
+      '<div class="actions" style="align-self:end"><button type="submit" class="ghost"' + (ui.busy ? " disabled" : "") + ">Zapísať</button></div></form>";
+    if (sales.length) h += '<div class="who-at"><strong>Predaje</strong><ul class="list">' + sales.map((x) => '<li><div class="grow">' + esc(x.tickets) + " lístkov · " + eur(x.amount) +
+      '<div class="sub">' + time(x.at) + (x.note ? " · " + esc(x.note) : "") + '</div></div><button type="button" class="ghost small" data-act="sale-del" data-id="' + esc(x.id) + '">Zmazať</button></li>').join("") + "</ul></div>";
     return h + "</div>";
   }
 
@@ -976,14 +983,9 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     }
     const kind = form.dataset.kind; if (!kind) return;
     if (kind === "sale") {
-      const by = $("sale-by").value.trim(), n = Math.floor(Number($("sale-n").value) || 0);
-      if (!by || n < 1) return;
-      store.set("stuzkova-meno", by);
-      const price = Number(data.settings.ticketPrice) || 0;
-      const amt = $("sale-amount").value === "" ? n * price : Number($("sale-amount").value) || 0;
-      const sale = { id: uid(), at: String(Date.now()), seller: by, tickets: String(n), amount: String(Math.round(amt * 100) / 100), note: $("sale-note").value.trim() };
-      data.sales.push(sale); ui.saleN = null;
-      persist("saveItem", ["sales", sale, by], "Zapísané: " + n + " lístkov");
+      const n = Math.floor(Number($("sale-n").value) || 0);
+      if (n < 1) return;
+      recordSale(n, $("sale-amount").value === "" ? null : Number($("sale-amount").value) || 0);
       return;
     }
     if (kind === "point") {
@@ -1043,12 +1045,7 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     }
     if (act === "cancel") { ui.edit = null; if (pending) { applyServer(pending); pending = null; } render(); return; }
     if (act === "news-all") { ui.newsAll = true; render(); return; }
-    if (act === "sale-qty") {
-      const i = $("sale-n"), a = $("sale-amount"), n = (Math.floor(Number(i.value) || 0)) + Number(el.dataset.n);
-      i.value = n; ui.saleN = n;
-      const price = Number(data.settings.ticketPrice) || 0; if (price) a.value = Math.round(n * price * 100) / 100;
-      return;
-    }
+    if (act === "sale-quick") { if (!ui.busy) recordSale(Number(el.dataset.n), null); return; }
     if (act === "sale-del") {
       if (el.dataset.confirm !== "1") { el.dataset.confirm = "1"; el.textContent = "Naozaj?"; return; }
       const id = el.dataset.id; data.sales = data.sales.filter((x) => x.id !== id);
