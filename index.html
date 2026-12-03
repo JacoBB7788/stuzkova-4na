@@ -208,7 +208,7 @@ svg.plan .room-label, svg.plan .small-label { fill: var(--muted); font-size: 16p
 svg.plan .door-label { fill: var(--red-soft); font-size: 20px; font-weight: 700; text-anchor: middle; }
 svg.plan .terasa-label { fill: #7fa6c4; font-size: 16px; font-weight: 700; text-anchor: middle; }
 svg.plan .dj { fill: #2a1218; stroke: var(--red); stroke-width: 2; }
-svg.plan .dj-label { fill: var(--fg); font-family: var(--font-display); font-size: 36px; font-weight: 600; text-anchor: middle; }
+svg.plan .dj-label { fill: var(--fg); font-family: var(--font-display); font-size: 30px; font-weight: 600; text-anchor: middle; }
 svg.plan .parket { fill: url(#none); fill: color-mix(in srgb, var(--red) 12%, #120e10); stroke: color-mix(in srgb, var(--red) 45%, transparent); stroke-width: 2; stroke-dasharray: 6 6; }
 svg.plan .parket-label { fill: var(--red-soft); font-size: 26px; font-weight: 700; letter-spacing: .1em; text-anchor: middle; }
 svg.plan .box, svg.plan .pillar { fill: #2a2326; stroke: var(--line); stroke-width: 2; }
@@ -216,8 +216,17 @@ svg.plan .t-st { fill: #1e2a3a; stroke: #6f8fb8; stroke-width: 2; }
 svg.plan .t-long { fill: #f4ece8; stroke: var(--red); stroke-width: 2; }
 svg.plan .t-label { fill: #0a0809; font-size: 19px; font-weight: 700; text-anchor: middle; }
 svg.plan .t-label.v { fill: var(--fg); font-size: 17px; }
-svg.plan .seat { fill: #120e10; stroke: var(--fg); stroke-width: 2; opacity: .8; }
-svg.plan .seat.on { fill: var(--red); stroke: var(--red-soft); opacity: 1; }
+svg.plan .seatg { cursor: pointer; }
+svg.plan .seatg .hit { fill: transparent; }
+svg.plan .seat { fill: #120e10; stroke: var(--fg); stroke-width: 2.5; opacity: .85; }
+svg.plan .seatg.on .seat { fill: var(--red); stroke: var(--red-soft); opacity: 1; }
+svg.plan .seatg.sel .seat { fill: var(--wait); stroke: var(--fg); stroke-width: 3; opacity: 1; }
+svg.plan .seatg:focus { outline: none; }
+svg.plan .seatg:focus .seat, svg.plan .seatg:hover .seat { stroke-width: 4; }
+.seat-dot.sel { background: var(--wait); border-color: var(--fg); }
+.seat-now { font-size: 15px; }
+.who-at { display: grid; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); }
+.who-at > div { display: flex; flex-wrap: wrap; gap: 6px; }
 svg.plan .tbl { cursor: pointer; }
 svg.plan .tbl:hover rect, svg.plan .tbl:focus rect { stroke-width: 4; }
 svg.plan .tbl:focus { outline: none; }
@@ -396,11 +405,14 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     store.set("stuzkova-meno", by);
     const t = TABLES.find((x) => x.id === tableId);
     const prev = data.seats.find((x) => x.id !== seatId && x.name && x.name.trim().toLowerCase() === name.toLowerCase());
+    const occ = seatMap()[seatId];
+    const stale = occ && occ.id !== seatId && occ !== prev ? occ : null; // someone from the old layout shown on this seat
     ui.edit = null;
-    data.seats = data.seats.filter((x) => x.id !== seatId && x !== prev).concat([{ id: seatId, name, table: t ? t.name : "" }]);
+    data.seats = data.seats.filter((x) => x.id !== seatId && x !== prev && x !== stale).concat([{ id: seatId, name, table: t ? t.name : "" }]);
     ui.busy = true; render(); toast("Ukladám…");
     try {
       if (prev) await call("deleteItem", "seats", prev.id, by);
+      if (stale) await call("deleteItem", "seats", stale.id, by);
       applyServer(await call("saveItem", "seats", { id: seatId, name, table: t ? t.name : "" }, by));
       toast(prev ? name + " presadený" : "Uložené");
     } catch (e) { toast("Uloženie zlyhalo: " + ((e && e.message) || "skús to znova") + ".", true); }
@@ -710,24 +722,34 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
   }
 
   /* ---------- Seating plan ---------- */
-  // Students sit along the window wall: 6 tables x 3 seats plus one seat at each joint. Three long tables: teachers and two for parents.
+  // Layout from the class sketch: DJ and dance floor at the top, three upright tables (Rodičia 1, Učitelia, Rodičia 2)
+  // with 8 seats on each long side, and the students' long table at the bottom (15 seats above, 14 below).
   const TABLES = (() => {
-    const z = { id: "ziaci", name: "Žiaci", group: "students", seats: [] };
-    for (let i = 1; i <= 6; i++) {
-      for (let k = 1; k <= 3; k++) z.seats.push({ id: "z" + i + "-" + k, label: "Stôl " + i + ", miesto " + k });
-      if (i < 6) z.seats.push({ id: "zs" + i, label: "Spoj stolov " + i + " a " + (i + 1) });
-    }
-    const long = (id, name, group) => {
-      const seats = [{ id: id + "-L", label: "Čelo pri oknách" }];
-      for (let k = 1; k <= 12; k++) seats.push({ id: id + "-h" + k, label: "Horná strana, " + k + ". miesto" });
-      for (let k = 1; k <= 12; k++) seats.push({ id: id + "-d" + k, label: "Dolná strana, " + k + ". miesto" });
-      seats.push({ id: id + "-R", label: "Čelo pri parkete" });
+    const upright = (id, name, group) => {
+      const seats = [];
+      for (let k = 1; k <= 8; k++) seats.push({ id: id + "-l" + k, label: "Ľavá strana, " + k + ". miesto" });
+      for (let k = 1; k <= 8; k++) seats.push({ id: id + "-r" + k, label: "Pravá strana, " + k + ". miesto" });
       return { id, name, group, seats };
     };
-    return [z, long("ucitelia", "Učitelia", "teachers"), long("rodicia1", "Rodičia 1", "parents"), long("rodicia2", "Rodičia 2", "parents")];
+    const z = { id: "ziaci", name: "Žiaci", group: "students", seats: [] };
+    for (let k = 1; k <= 15; k++) z.seats.push({ id: "ziaci-h" + k, label: "Horná strana, " + k + ". miesto" });
+    for (let k = 1; k <= 14; k++) z.seats.push({ id: "ziaci-d" + k, label: "Dolná strana, " + k + ". miesto" });
+    return [upright("rodicia1", "Rodičia 1", "parents"), upright("ucitelia", "Učitelia", "teachers"), upright("rodicia2", "Rodičia 2", "parents"), z];
   })();
+  const SEAT_TABLE = {}; TABLES.forEach((t) => t.seats.forEach((x) => { SEAT_TABLE[x.id] = t; }));
   const GROUP_LABEL = { students: "žiakov a +1", teachers: "učiteľov", parents: "rodičov a +1" };
-  const seatMap = () => Object.fromEntries(data.seats.filter((x) => x.name).map((x) => [x.id, x]));
+  // seat id -> {id: row id in the sheet, name}. People seated in the previous layout keep their table and
+  // take its first free seats until someone moves them (their old row is removed on the next change).
+  function seatMap() {
+    const map = {}, orphans = [];
+    data.seats.filter((x) => x.name).forEach((x) => { if (SEAT_TABLE[x.id] && !map[x.id]) map[x.id] = x; else orphans.push(x); });
+    orphans.forEach((x) => {
+      const t = TABLES.find((t) => t.name === x.table) || TABLES.find((t) => t.group === (x.id.startsWith("z") ? "students" : "parents"));
+      const free = t && t.seats.find((st) => !map[st.id]);
+      if (free) map[free.id] = x;
+    });
+    return map;
+  }
   // Who may sit at a table of the given group, with a hint shown in the picker.
   function peopleFor(group) {
     const plusOnes = data.students.filter((s) => s.plusOne).map((s) => ({ name: s.plusOne, hint: "+1 · " + s.name }));
@@ -742,62 +764,46 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
   }
 
   function planSVG(seats) {
-    const used = (id) => !!seats[id];
-    const count = (t) => t.seats.filter((x) => used(x.id)).length;
-    const seat = (id, x, y) => '<circle cx="' + x + '" cy="' + y + '" r="10" class="seat' + (used(id) ? " on" : "") + '"/>';
+    const sel = ui.edit && ui.edit.kind === "seat" ? ui.edit.id : "";
+    const count = (t) => t.seats.filter((x) => seats[x.id]).length;
+    const seat = (id, x, y) => '<g class="seatg' + (seats[id] ? " on" : "") + (sel === id ? " sel" : "") + '" data-seat="' + id + '" role="button" tabindex="0" aria-label="' +
+      esc(SEAT_TABLE[id].name + ", " + SEAT_TABLE[id].seats.find((s) => s.id === id).label + (seats[id] ? ": " + seats[id].name : ": voľné")) + '">' +
+      '<circle cx="' + x + '" cy="' + y + '" r="21" class="hit"/><circle cx="' + x + '" cy="' + y + '" r="14" class="seat"/></g>';
     let g = "";
-    // Students: tables along the window wall, seats between the tables and the windows.
-    const z = TABLES[0], top = 70, th = 102;
-    g += '<g class="tbl" data-table="ziaci" role="button" tabindex="0" aria-label="Stôl žiakov">';
-    for (let i = 0; i < 6; i++) g += '<rect x="96" y="' + (top + i * th) + '" width="40" height="' + (th - 4) + '" class="t-st"/>';
-    let si = 0;
-    for (let i = 0; i < 6; i++) {
-      for (let k = 0; k < 3; k++) g += seat(z.seats[si++].id, 70, top + i * th + 18 + k * 30);
-      if (i < 5) g += seat(z.seats[si++].id, 70, top + (i + 1) * th - 2);
-    }
-    g += '<text x="116" y="' + (top + 3 * th) + '" class="t-label v" transform="rotate(-90 116 ' + (top + 3 * th) + ')">Žiaci · ' + count(z) + "/" + z.seats.length + "</text></g>";
-    // Long tables.
-    [[1, 210], [2, 380], [3, 550]].forEach(([ti, y]) => {
-      const t = TABLES[ti], x0 = 215, w = 380;
-      g += '<g class="tbl" data-table="' + t.id + '" role="button" tabindex="0" aria-label="Stôl ' + t.name + '">';
-      g += '<rect x="' + x0 + '" y="' + y + '" width="' + w + '" height="38" rx="3" class="t-long"/>';
-      g += seat(t.seats[0].id, x0 - 18, y + 19) + seat(t.seats[25].id, x0 + w + 18, y + 19);
-      for (let k = 0; k < 12; k++) { const x = x0 + 16 + k * 31.6; g += seat(t.seats[1 + k].id, x, y - 16) + seat(t.seats[13 + k].id, x, y + 54); }
-      g += '<text x="' + (x0 + w / 2) + '" y="' + (y + 25) + '" class="t-label">' + t.name + " · " + count(t) + "/26</text></g>";
+    [[0, 120], [1, 320], [2, 520]].forEach(([ti, cx]) => {
+      const t = TABLES[ti], y0 = 330;
+      g += '<rect x="' + (cx - 22) + '" y="' + y0 + '" width="44" height="320" rx="3" class="t-long"/>';
+      g += '<text x="' + cx + '" y="' + (y0 + 160) + '" class="t-label" transform="rotate(-90 ' + cx + " " + (y0 + 160) + ')">' + t.name + " · " + count(t) + "/16</text>";
+      for (let k = 0; k < 8; k++) g += seat(t.seats[k].id, cx - 44, y0 + 20 + k * 40) + seat(t.seats[8 + k].id, cx + 44, y0 + 20 + k * 40);
     });
-    return '<svg class="plan" viewBox="0 0 1000 760" role="img" aria-label="Plán sály">' +
-      '<rect x="30" y="40" width="940" height="690" class="floor"/>' +
-      '<path d="M30 40H970V730H360M240 730H30Z" class="wall"/>' +
-      [[90, 210], [270, 410], [470, 640]].map(([a, b]) => '<line x1="30" y1="' + a + '" x2="30" y2="' + b + '" class="window"/>').join("") +
-      '<text x="14" y="400" class="room-label" transform="rotate(-90 14 400)">okná</text>' +
-      '<text x="500" y="30" class="room-label">záves</text>' +
-      '<path d="M790 40A180 180 0 0 0 970 220V40Z" class="dj"/><text x="912" y="110" class="dj-label">DJ</text>' +
-      '<rect x="935" y="250" width="35" height="80" class="box"/><text x="952" y="290" class="small-label" transform="rotate(90 952 290)">WC</text>' +
-      '<rect x="700" y="250" width="200" height="270" rx="6" class="parket"/><text x="800" y="392" class="parket-label">PARKET</text>' +
-      '<rect x="918" y="545" width="44" height="90" rx="4" class="box"/><text x="940" y="590" class="small-label" transform="rotate(90 940 590)">bufet</text>' +
-      '<line x1="970" y1="650" x2="970" y2="730" class="window"/><text x="988" y="690" class="terasa-label" transform="rotate(90 988 690)">TERASA</text>' +
-      [229, 399, 569].map((y) => '<rect x="640" y="' + (y - 11) + '" width="22" height="22" class="pillar"/>').join("") +
-      '<line x1="240" y1="730" x2="360" y2="730" class="door"/><text x="300" y="754" class="door-label">▲ VCHOD</text>' +
+    const z = TABLES[3];
+    g += '<rect x="40" y="800" width="560" height="50" rx="3" class="t-st"/><text x="320" y="832" class="t-label v">Žiaci · ' + count(z) + "/29</text>";
+    for (let k = 0; k < 15; k++) g += seat(z.seats[k].id, 58.7 + k * 37.3, 776);
+    for (let k = 0; k < 14; k++) g += seat(z.seats[15 + k].id, 60 + k * 40, 874);
+    return '<svg class="plan" viewBox="0 0 640 920" role="group" aria-label="Plán sály">' +
+      '<rect x="10" y="10" width="620" height="900" class="floor"/><rect x="10" y="10" width="620" height="900" class="wall" rx="2"/>' +
+      '<g transform="rotate(-45 72 82)"><rect x="22" y="58" width="100" height="48" rx="4" class="dj"/><text x="72" y="92" class="dj-label">DJ</text></g>' +
+      '<rect x="150" y="34" width="456" height="230" rx="6" class="parket"/><text x="378" y="158" class="parket-label">PARKET</text>' +
       g + "</svg>";
   }
 
   function pageSala() {
     const seats = seatMap();
     const total = TABLES.reduce((n, t) => n + t.seats.length, 0), taken = Object.keys(seats).length;
-    let html = '<div class="page-head"><h2>Sála</h2><p>Zasadací poriadok · obsadené ' + taken + " z " + total + " miest. Ťukni na stôl a potom na miesto.</p></div>" +
-      '<section class="plan-wrap">' + planSVG(seats) + '<div class="legend"><span><i class="seat-dot"></i>voľné</span><span><i class="seat-dot on"></i>obsadené</span></div></section>';
-    html += '<div class="seg" role="group" aria-label="Stoly">' + TABLES.map((t) => '<button type="button" data-table="' + t.id + '" aria-pressed="' + (ui.table === t.id) + '">' + t.name + " " + t.seats.filter((x) => seats[x.id]).length + "/" + t.seats.length + "</button>").join("") + "</div>";
-    const t = TABLES.find((x) => x.id === ui.table);
-    if (t) {
-      html += '<section><h3>' + t.name + ' <span class="num">' + t.seats.filter((x) => seats[x.id]).length + "/" + t.seats.length + "</span></h3>" +
-        '<p class="note" style="margin:0">Ponúkajú sa mená ' + GROUP_LABEL[t.group] + ". Kto už niekde sedí, v ponuke nie je.</p><ul class=\"list\">" +
-        t.seats.map((st) => {
-          const who = seats[st.id];
-          const inner = '<span class="seat-dot' + (who ? " on" : "") + '"></span><div class="grow">' + (who ? esc(who.name) : '<span class="sub">voľné</span>') + '<div class="sub">' + esc(st.label) + "</div></div>";
-          if (ui.edit && ui.edit.kind === "seat" && ui.edit.id === st.id) return '<li class="editing"><div class="open-head">' + inner + "</div>" + seatEditorHTML(t, st, who, seats) + "</li>";
-          return '<li><button type="button" class="row-btn" data-act="open" data-kind="seat" data-id="' + st.id + '">' + inner + '<span class="chev" aria-hidden="true">›</span></button></li>';
-        }).join("") + "</ul></section>";
+    let html = '<div class="page-head"><h2>Sála</h2><p>Zasadací poriadok · obsadené ' + taken + " z " + total + " miest. Ťukni na bodku a vyber, kto tam sedí.</p></div>" +
+      '<section class="plan-wrap">' + planSVG(seats) + '<div class="legend"><span><i class="seat-dot"></i>voľné</span><span><i class="seat-dot on"></i>obsadené</span><span><i class="seat-dot sel"></i>vybrané</span></div></section>';
+    const id = ui.edit && ui.edit.kind === "seat" ? ui.edit.id : "";
+    if (id && SEAT_TABLE[id]) {
+      const t = SEAT_TABLE[id], st = t.seats.find((x) => x.id === id), who = seats[id];
+      html += '<section id="seat-panel"><h3>' + esc(t.name) + ' <span class="num">' + esc(st.label) + "</span></h3>" +
+        '<div class="seat-now">' + (who ? "Teraz sedí: <b>" + esc(who.name) + "</b>" : "Miesto je voľné.") + "</div>" + seatEditorHTML(t, st, who, seats) + "</section>";
     }
+    // Read-only overview of who sits at which table.
+    html += '<section><h3>Kto kde sedí</h3>' + TABLES.map((t) => {
+      const names = t.seats.map((x) => seats[x.id]).filter(Boolean).map((x) => x.name);
+      return '<div class="who-at"><strong>' + esc(t.name) + ' <span class="sub">' + names.length + "/" + t.seats.length + "</span></strong><div>" +
+        (names.length ? names.map((n) => '<span class="pchip">' + esc(n) + "</span>").join("") : '<span class="sub">zatiaľ nikto</span>') + "</div></div>";
+    }).join("") + "</section>";
     return pageWrap(html);
   }
 
@@ -811,7 +817,7 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
         : '<p class="note" style="grid-column:1/-1;margin:0">Všetci ' + GROUP_LABEL[t.group] + " už sedia. Meno môžeš napísať ručne.</p>") +
       '<label>Kto upravuje<input id="ed-by" list="dl-people" autocomplete="off" required placeholder="tvoje meno" value="' + esc(whoAmI()) + '"></label>' +
       '<div class="actions"><button type="submit"' + (ui.busy ? " disabled" : "") + '>Uložiť</button><button type="button" class="ghost" data-act="cancel">Zavrieť</button><span class="spacer"></span>' +
-      (who ? '<button type="button" class="danger" data-act="seat-free" data-id="' + st.id + '">Uvoľniť miesto</button>' : "") + "</div></form>";
+      (who ? '<button type="button" class="danger" data-act="seat-free" data-id="' + esc(who.id) + '">Uvoľniť miesto</button>' : "") + "</div></form>";
   }
 
   // Shopping list: pieces and price per product, totals per kind and per Alko/Nealko, grand total.
@@ -946,6 +952,13 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     const tb = ev.target.closest("[data-tab]"); if (tb) { go(tb.dataset.tab); return; }
     const g = ev.target.closest("[data-go]"); if (g) { if (g.dataset.guest) ui.guestView = g.dataset.guest; go(g.dataset.go); return; }
     const tf = ev.target.closest("[data-taskfilter]"); if (tf) { ui.taskFilter = tf.dataset.taskfilter; render(); return; }
+    const sd = ev.target.closest("[data-seat]");
+    if (sd) {
+      ui.edit = ui.edit && ui.edit.kind === "seat" && ui.edit.id === sd.dataset.seat ? null : { kind: "seat", id: sd.dataset.seat };
+      render();
+      const panel = $("seat-panel"); if (panel) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
     const tbl = ev.target.closest("[data-table]");
     if (tbl && !ev.target.closest("form")) { ui.table = ui.table === tbl.dataset.table && tbl.tagName !== "g" ? null : tbl.dataset.table; ui.edit = null; render(); const sec = document.querySelector(".seg + section"); if (sec && tbl.tagName === "g") sec.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     const gv = ev.target.closest("[data-guestview]"); if (gv) { ui.guestView = gv.dataset.guestview; ui.edit = null; render(); return; }
