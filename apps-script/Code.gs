@@ -24,10 +24,12 @@ const SHEETS = {
                labels: ['Miesto', 'Meno', 'Stôl'] },
   points:    { name: 'Program večera', cols: ['id', 'names', 'done'],
                labels: ['Bod', 'Kto má na starosti', 'Pripravené'] },
+  sales:     { name: 'Tombola predaj', cols: ['id', 'at', 'seller', 'tickets', 'amount', 'note'],
+               labels: ['ID', 'Kedy', 'Predal', 'Lístkov', 'Suma (€)', 'Poznámka'] },
 };
 const SETTINGS_SHEET = 'Nastavenia';
 const LOG_SHEET = 'Záznam zmien';
-const SETTING_KEYS = ['className', 'date', 'venue', 'fee'];
+const SETTING_KEYS = ['className', 'date', 'venue', 'fee', 'ticketPrice'];
 const MAX_LEN = 2000;
 
 // Počiatočné údaje pre setup(). Tabuľka už existuje, takže tu nič netreba (mená sa do kódu nedávajú).
