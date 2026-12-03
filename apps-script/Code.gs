@@ -8,8 +8,8 @@
 const SHEETS = {
   tasks:     { name: 'Úlohy',     cols: ['id', 'title', 'who', 'price', 'due', 'status', 'note'],
                labels: ['ID', 'Úloha', 'Zodpovedná osoba', 'Cena (€)', 'Termín', 'Stav', 'Poznámky / kontakt'] },
-  students:  { name: 'Žiaci',     cols: ['id', 'name', 'parent1', 'parent2', 'plusOne', 'agreed', 'paid', 'alc', 'alcQty', 'soft', 'softQty', 'drinkNote', 'order'],
-               labels: ['ID', 'Meno žiaka', 'Rodič 1', 'Rodič 2', '+1', 'Dohodnutá suma (€)', 'Zaplatené (€)', 'Alkohol', 'Alkohol – množstvo', 'Nealko', 'Nealko – množstvo', 'Poznámka k nápojom', 'Objednávka nápojov'] },
+  students:  { name: 'Žiaci',     cols: ['id', 'name', 'parent1', 'parent2', 'plusOne', 'agreed', 'paid', 'alc', 'alcQty', 'soft', 'softQty', 'drinkNote', 'order', 'song', 'songLink', 'songStart'],
+               labels: ['ID', 'Meno žiaka', 'Rodič 1', 'Rodič 2', '+1', 'Dohodnutá suma (€)', 'Zaplatené (€)', 'Alkohol', 'Alkohol – množstvo', 'Nealko', 'Nealko – množstvo', 'Poznámka k nápojom', 'Objednávka nápojov', 'Pieseň na nástup', 'Odkaz na pieseň', 'Začať od'] },
   catalog:   { name: 'Ponuka nápojov', cols: ['id', 'cat', 'name', 'price'],
                labels: ['ID', 'Kategória', 'Názov', 'Cena za kus bez DPH (€)'] },
   teachers:  { name: 'Učitelia',  cols: ['id', 'name', 'role', 'note', 'invited'],

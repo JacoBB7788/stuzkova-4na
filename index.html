@@ -192,6 +192,10 @@ li.pt .tip { border-left: 2px solid var(--red); padding-left: 10px; color: var(-
 .pt-done { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-left: auto; cursor: pointer; font-weight: 500; }
 .pt-done input { accent-color: var(--red); width: 18px; height: 18px; }
 li.pt .editor { margin-top: 10px; }
+.songs { margin-top: 12px; display: grid; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+.songs-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.songs-head .ghost { margin-left: auto; }
+.songs ul.list > li.editing .editor { margin-top: 0; }
 .chip-btn.on { background: var(--red); border-color: var(--red); color: var(--on-red); }
 @media (max-width: 600px) { li.pt { grid-template-columns: 32px minmax(0, 1fr); gap: 0 10px; } li.pt .n { font-size: 24px; } .act-head b { font-size: 36px; } }
 .plan-wrap { padding: 8px; }
@@ -326,6 +330,7 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     tasks: [["title", "Úloha"], ["who", "Zodpovedná osoba", "people"], ["price", "Cena (€)", "number"], ["due", "Termín", "date"], ["status", "Stav", STATUSES], ["note", "Poznámky / kontakt"]],
     students: [["name", "Meno žiaka"], ["parent1", "Meno rodiča 1"], ["parent2", "Meno rodiča 2"], ["plusOne", "Meno +1 (prázdne = bez +1)"]],
     drinks: [["drinkNote", "Poznámka k nápojom"]],
+    song: [["song", "Pieseň (interpret – názov)"], ["songLink", "Odkaz (YouTube alebo Spotify)"], ["songStart", "Začať od (napr. 0:45)"]],
     catalog: [["name", "Názov nápoja"], ["cat", "Kategória", ["Alko", "Nealko"]], ["price", "Cena za kus bez DPH (€)", "number"]],
     money: [["agreed", "Dohodnutá suma (€)", "number"], ["paid", "Zaplatené spolu (€)", "number"], ["addPay", "Pridať novú platbu (€)", "number"]],
     teachers: [["name", "Meno a priezvisko"], ["role", "Funkcia / pozícia"], ["note", "Trieda / poznámka"], ["invited", "Pozvánka", INVITE]],
@@ -333,7 +338,7 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     expenses: [["name", "Položka"], ["amount", "Suma (€)", "number"], ["state", "Zaplatené?", ["Nie", "Áno", "Záloha"]], ["note", "Poznámka"]],
     program: [["time", "Čas", "time"], ["title", "Bod programu"]],
   };
-  const COLLECTION = { drinks: "students", money: "students" };
+  const COLLECTION = { drinks: "students", money: "students", song: "students" };
   const NUMERIC = new Set(["price", "agreed", "paid", "addPay", "amount"]);
 
   const ui = { tab: "domov", dir: 1, guestView: "rodina", taskFilter: "open", edit: null, editingSettings: false, busy: false };
@@ -610,6 +615,7 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     ] },
     { n: 2, anchor: "vecera", short: "Večera a program", title: "Večera a program triedy", sub: "Večer sa uvoľňuje", points: [
       P("p9", "Slávnostná večera", ["Hlavný chod podľa menu dohodnutého so sálou alebo cateringom."]),
+      P("p14", "Torty a básne", ["Každý maturant prichádza po torte na svoju vybranú pieseň, spolužiaci pri tom čítajú báseň o ňom.", ["Piesne:", " každý si ju vyberie nižšie v zozname Nástupové piesne."]], { tag: "Piesne", songs: true }),
       P("p10", "Program maturantov", ["Pripravené čísla triedy: scénky, paródie zo školského života, videá, kvízy, tanec alebo častušky o spolužiakoch a učiteľoch."], { tip: "Striedať s tanečnými kolami, aby sála nestrácala energiu." }),
     ] },
     { n: 3, anchor: "zabava", short: "Zábava a polnoc", title: "Zábava, polnoc a záver", sub: "Až do rána", points: [
@@ -622,6 +628,7 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     ] },
   ];
   const PROGRAM_COUNT = PROGRAM.reduce((n, a) => n + a.points.length, 0);
+  const POINT_NO = {}; { let i = 0; PROGRAM.forEach((a) => a.points.forEach((x) => { POINT_NO[x.id] = ++i; })); }
   const NAME_SEP = "; ";
   function pointState() {
     const rows = Object.fromEntries(data.points.map((r) => [r.id, r]));
@@ -660,11 +667,34 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     if (f && !PROGRAM.some((a) => a.points.some((x) => st[x.id].names.includes(f)))) html += '<div class="empty">' + esc(f) + " zatiaľ nemá priradený žiadny bod.</div>";
     return pageWrap(html);
   }
+  // Entrance songs for the cakes and poems: each student fills in their own.
+  const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? u : "";
+  function songsHTML() {
+    const st = [...data.students].sort((a, b) => a.name.localeCompare(b.name, "sk"));
+    const key = (v) => String(v || "").toLowerCase().replace(/[^a-z0-9áäčďéíĺľňóôŕšťúýž]+/g, " ").trim();
+    const count = {}; st.forEach((s) => { const k = key(s.song); if (k) count[k] = (count[k] || 0) + 1; });
+    const filled = st.filter((s) => s.song).length;
+    return '<div class="songs" id="songs"><div class="songs-head"><strong>Nástupové piesne</strong><span class="sub">vybralo ' + filled + " z " + st.length + "</span>" +
+      (filled ? '<button type="button" class="ghost small" data-act="songs-copy">Skopírovať zoznam pre DJ</button>' : "") + "</div>" +
+      '<p class="sub" style="margin:0">Klikni na svoje meno a vyplň pieseň, na ktorú prídeš po tortu.</p><ul class="list">' +
+      st.map((s) => {
+        const dup = s.song && count[key(s.song)] > 1;
+        const link = safeUrl(s.songLink);
+        const sub = s.song ? esc(s.song) + (s.songStart ? " · od " + esc(s.songStart) : "") : "ešte nevybral";
+        return row("song", s, '<div class="grow">' + esc(s.name) + '<div class="sub">' + sub + "</div></div>" +
+          (dup ? '<span class="chip warn">rovnaká pieseň</span>' : s.song ? '<span class="chip ok">' + (link ? "s odkazom" : "vybraná") + "</span>" : ""));
+      }).join("") + "</ul></div>";
+  }
+  function djListText() {
+    return [...data.students].filter((s) => s.song).sort((a, b) => a.name.localeCompare(b.name, "sk"))
+      .map((s, i) => (i + 1) + ". " + s.name + " – " + s.song + (s.songStart ? " (od " + s.songStart + ")" : "") + (safeUrl(s.songLink) ? " " + s.songLink : "")).join("\n");
+  }
   function pointHTML(x, s, people) {
-    const num = x.id.slice(1), para = (p) => "<p>" + (Array.isArray(p) ? '<span class="who">' + esc(p[0]) + "</span>" + esc(p[1]) : esc(p)) + "</p>";
+    const num = POINT_NO[x.id], para = (p) => "<p>" + (Array.isArray(p) ? '<span class="who">' + esc(p[0]) + "</span>" + esc(p[1]) : esc(p)) + "</p>";
     let h = '<li class="pt' + (x.tag ? " key" : "") + (s.done ? " ok" : "") + '"><div class="n">' + num + '</div><div><h4>' + esc(x.title) + (x.tag ? ' <span class="tag">' + esc(x.tag) + "</span>" : "") + "</h4>" +
       x.paras.map(para).join("") + (x.tip ? '<p class="tip">' + esc(x.tip) + "</p>" : "") +
       (x.subs ? '<ul class="prog-sub">' + x.subs.map(([t, d]) => "<li><strong>" + esc(t) + "</strong><p>" + esc(d) + "</p></li>").join("") + "</ul>" : "") +
+      (x.songs ? songsHTML() : "") +
       '<div class="pt-tasks">' + (s.names.length ? s.names.map((n) => '<span class="pchip">' + esc(n) + "</span>").join("") : '<span class="sub">Nikto nepriradený</span>') +
       '<button type="button" class="add-btn" data-act="open" data-kind="point" data-id="' + x.id + '">' + (s.names.length ? "Upraviť" : "+ Priradiť") + "</button>" +
       '<label class="pt-done"><input type="checkbox" data-act="point-done" data-id="' + x.id + '"' + (s.done ? " checked" : "") + "> Pripravené</label></div>";
@@ -932,6 +962,12 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     }
     if (act === "cancel") { ui.edit = null; if (pending) { applyServer(pending); pending = null; } render(); return; }
     if (act === "news-all") { ui.newsAll = true; render(); return; }
+    if (act === "songs-copy") {
+      const text = "Nástupové piesne – Stužková " + (data.settings.className || "4.NA") + "\n" + djListText();
+      try { navigator.clipboard.writeText(text).then(() => toast("Zoznam skopírovaný, vlož ho DJ-ovi do správy"), () => toast("Kopírovanie nefunguje, označ zoznam ručne", true)); }
+      catch (e) { toast("Kopírovanie nefunguje, označ zoznam ručne", true); }
+      return;
+    }
     if (act === "prog-jump") { const sec = $("act-" + el.dataset.id); if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
     if (act === "point-toggle") {
       const n = el.dataset.name, sel = new Set(ui.pointSel || pointState()[ui.edit.id].names);
