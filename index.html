@@ -195,6 +195,12 @@ li.pt .editor { margin-top: 10px; }
 .songs { margin-top: 12px; display: grid; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
 .songs-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .songs-head .ghost { margin-left: auto; }
+ol.prizes { list-style: none; margin: 0; padding: 0; display: grid; }
+ol.prizes li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
+ol.prizes li:first-child { border-top: none; }
+ol.prizes .pn { width: 26px; flex: none; text-align: right; font-family: var(--font-display); font-size: 20px; color: var(--muted); }
+ol.prizes li.ok .pz { text-decoration: line-through; text-decoration-color: var(--red); opacity: .7; }
+ol.prizes li.ok .pn { color: var(--ok); }
 .songs ul.list > li.editing .editor { margin-top: 0; }
 .chip-btn.on { background: var(--red); border-color: var(--red); color: var(--on-red); }
 @media (max-width: 600px) { li.pt { grid-template-columns: 32px minmax(0, 1fr); gap: 0 10px; } li.pt .n { font-size: 24px; } .act-head b { font-size: 36px; } }
@@ -631,7 +637,7 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
       P("p10", "Program maturantov", ["Pripravené čísla triedy: scénky, paródie zo školského života, videá, kvízy, tanec alebo častušky o spolužiakoch a učiteľoch."], { tip: "Striedať s tanečnými kolami, aby sála nestrácala energiu." }),
     ] },
     { n: 3, anchor: "zabava", short: "Zábava a polnoc", title: "Zábava, polnoc a záver", sub: "Až do rána", points: [
-      P("p11", "Voľná zábava a tombola", ["Tanec, rozhovory a žrebovanie tomboly (ceny od rodičov, školy alebo sponzorov)."]),
+      P("p11", "Voľná zábava a tombola", ["Tanec, rozhovory a žrebovanie tomboly (ceny od rodičov, školy alebo sponzorov)."], { tombola: true }),
       P("p12", "Polnočný program", ["Polnočné prekvapenie triedy a tradičné zvyky:"], { tag: "Polnoc", subs: [
         ["Rozbíjanie džbánu", "Triedna učiteľka otvorí šampanské a preleje ho do džbánu. Maturanti v kruhu (v triednych tričkách) si ho podávajú a dopijú. Potom sa džbán rozbije a črepiny sa zbierajú pre šťastie. Pozor na ostré hrany."],
         ["Katovanie", "Symbolické zúčtovanie so školskými krivdami a žartovné požiadavky triedy (napr. voľno po stužkovej), ktoré triedna učiteľka „odsúhlasí“."],
@@ -679,6 +685,27 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     if (f && !PROGRAM.some((a) => a.points.some((x) => st[x.id].names.includes(f)))) html += '<div class="empty">' + esc(f) + " zatiaľ nemá priradený žiadny bod.</div>";
     return pageWrap(html);
   }
+  // Tombola prizes and who brings each; "Vybavené" is stored per prize in the Program večera sheet (ids tb1…tb20).
+  const TOMBOLA = { tickets: 260, price: "po 5 / 10", prizes: [
+    ["Zbierka mincí", "Zian Gavenda"], ["Relaxný balíček", "Samuel Petrík"], ["Sex balíček", "Jakub Oslanec"], ["Vitamínový balíček", "Samuel Marčák"],
+    ["Alko balíček", "Dominik Divinský"], ["Po opici balíček", "Yaroslav Ohorodniichuk"], ["Sladký balíček", "Sebastián Halas"], ["Slaný balíček", "Dominik Dúžek"],
+    ["Auto balíček", "Seán Kubát"], ["Posteľný balíček", "Richard Blaško"], ["Balíček SOS", "Alexander Heglas"], ["Kávový balíček", "Miroslav Sekáč"],
+    ["Čajový balíček", "Jakub Hanek"], ["Čistiaci balíček", "Lucas Chochlík"], ["Šatky, obrusy", "Adova mama (Monika Kučová)"], ["Dekoračný balíček", "Matúš Machara"],
+    ["Prezutie gúm", "Matúš Škrovánek"], ["Beauty balíček muž", "Damián Dziňa"], ["Beauty balíček žena", "Matúš Benko"], ["Medový balíček", "Šimon Vasiľ"],
+  ] };
+  function tombolaHTML() {
+    const done = Object.fromEntries(data.points.filter((r) => r.id.startsWith("tb")).map((r) => [r.id, r.done === "Áno"]));
+    const n = TOMBOLA.prizes.filter((_, i) => done["tb" + (i + 1)]).length;
+    return '<div class="songs" id="tombola"><div class="songs-head"><strong>Tombola</strong><span class="sub">' + TOMBOLA.tickets + " lístkov · " + esc(TOMBOLA.price) + "</span>" +
+      '<span class="chip ' + (n === TOMBOLA.prizes.length ? "ok" : "warn") + '" style="margin-left:auto">vybavené ' + n + "/" + TOMBOLA.prizes.length + "</span></div>" +
+      '<div class="progress" aria-hidden="true"><i style="width:' + (n / TOMBOLA.prizes.length * 100) + '%"></i></div><ol class="prizes">' +
+      TOMBOLA.prizes.map(([prize, who], i) => {
+        const id = "tb" + (i + 1), ok = !!done[id];
+        return '<li class="' + (ok ? "ok" : "") + '"><span class="pn">' + (i + 1) + '.</span><div class="grow"><span class="pz">' + esc(prize) + '</span><div class="sub">' + esc(who) + "</div></div>" +
+          '<label class="pt-done"><input type="checkbox" data-act="prize-done" data-id="' + id + '"' + (ok ? " checked" : "") + "> Vybavené</label></li>";
+      }).join("") + "</ol></div>";
+  }
+
   // Entrance songs for the cakes and poems: each student fills in their own.
   const safeUrl = (u) => /^https?:\/\//i.test(u || "") ? u : "";
   function songsHTML() {
@@ -707,6 +734,7 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
       x.paras.map(para).join("") + (x.tip ? '<p class="tip">' + esc(x.tip) + "</p>" : "") +
       (x.subs ? '<ul class="prog-sub">' + x.subs.map(([t, d]) => "<li><strong>" + esc(t) + "</strong><p>" + esc(d) + "</p></li>").join("") + "</ul>" : "") +
       (x.songs ? songsHTML() : "") +
+      (x.tombola ? tombolaHTML() : "") +
       '<div class="pt-tasks">' + (s.names.length ? s.names.map((n) => '<span class="pchip">' + esc(n) + "</span>").join("") : '<span class="sub">Nikto nepriradený</span>') +
       '<button type="button" class="add-btn" data-act="open" data-kind="point" data-id="' + x.id + '">' + (s.names.length ? "Upraviť" : "+ Priradiť") + "</button>" +
       '<label class="pt-done"><input type="checkbox" data-act="point-done" data-id="' + x.id + '"' + (s.done ? " checked" : "") + "> Pripravené</label></div>";
@@ -1022,6 +1050,13 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
   document.addEventListener("change", (ev) => {
     const el = ev.target;
     if (el.id === "prog-who") { ui.progWho = el.value; render(); return; }
+    if (el.dataset && el.dataset.act === "prize-done") {
+      const id = el.dataset.id, done = el.checked ? "Áno" : "";
+      const row = data.points.find((r) => r.id === id);
+      if (row) row.done = done; else data.points.push({ id, names: "", done });
+      persist("saveItem", ["points", { id, done }, whoAmI() || "neznámy"], done ? "Vybavené" : "Uložené");
+      return;
+    }
     if (el.dataset && el.dataset.act === "point-done") {
       const id = el.dataset.id, done = el.checked ? "Áno" : "";
       const row = data.points.find((r) => r.id === id);
