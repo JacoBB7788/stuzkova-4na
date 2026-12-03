@@ -300,8 +300,22 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     data.settings = data.settings || {};
     ["tasks", "students", "teachers", "allergies", "program", "expenses", "log", "catalog", "seats", "points", "sales"].forEach((k) => { data[k] = Array.isArray(data[k]) ? data[k] : []; });
     data.teachers.forEach((t) => { t.invited = { "Áno": "Pozvaný", "Nevyriešené": "Nepozvaný", "Nie": "Nepozýva sa" }[t.invited] || t.invited || "Nepozvaný"; });
+    // Programme assignments, tombola, ticket sales, entrance songs and the ticket price are stored as rows of the
+    // Program sheet (id, time, title), so they work with the script version already deployed.
+    const kv = data.program, parse = (t) => { try { const v = JSON.parse(t || "{}"); return v && typeof v === "object" ? v : {}; } catch (e) { return {}; } };
+    data.points = kv.filter((r) => /^(p|tb)\d+$/.test(r.id)).map((r) => ({ id: r.id, names: r.title || "", done: r.time || "" }));
+    data.sales = kv.filter((r) => r.id.startsWith("sale-")).map((r) => { const v = parse(r.title); return { id: r.id, at: r.time, tickets: String(v.tickets || 0), amount: String(v.amount || 0), seller: v.seller || "", note: v.note || "" }; });
+    const songs = Object.fromEntries(kv.filter((r) => r.id.startsWith("song-")).map((r) => [r.id.slice(5), parse(r.title)]));
+    data.students.forEach((st) => { const v = songs[st.id]; if (v) { st.song = v.song || ""; st.songLink = v.songLink || ""; st.songStart = v.songStart || ""; } });
+    const tp = kv.find((r) => r.id === "cfg-ticketPrice"); if (tp) data.settings.ticketPrice = tp.title;
   }
   normalize();
+  function kvSave(id, fields, by, ok) {
+    const row = data.program.find((r) => r.id === id);
+    if (row) Object.assign(row, fields); else data.program.push(Object.assign({ id, time: "", title: "" }, fields));
+    normalize();
+    return persist("saveItem", ["program", Object.assign({ id }, fields), by || whoAmI() || "neznámy"], ok);
+  }
 
   // Talk to the Apps Script API with plain GET (no preflight); if the browser still blocks it, fall back to JSONP via a script tag.
   let jsonpSeq = 0;
@@ -716,8 +730,8 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     const price = Number(data.settings.ticketPrice) || 0;
     const amt = amount == null ? n * price : amount;
     const sale = { id: uid(), at: String(Date.now()), seller: whoAmI() || "predaj", tickets: String(n), amount: String(Math.round(amt * 100) / 100), note: "" };
-    data.sales.push(sale); ui.saleN = null;
-    persist("saveItem", ["sales", sale, whoAmI() || "predaj tomboly"], "Zapísané: " + n + " lístkov za " + eur(amt));
+    ui.saleN = null;
+    kvSave("sale-" + sale.id, { time: sale.at, title: JSON.stringify({ tickets: n, amount: Number(sale.amount), seller: sale.seller }) }, whoAmI() || "predaj tomboly", "Zapísané: " + n + " lístkov za " + eur(amt));
   }
   // Ticket sales at the ball: quick +5/+10 buttons, totals per seller and a log of every sale.
   function salesHTML() {
@@ -977,8 +991,10 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     if (form.id === "f-settings") {
       const by = $("s-by").value.trim(); store.set("stuzkova-meno", by);
       const s = { className: $("s-class").value.trim(), date: $("s-date").value, venue: $("s-venue").value.trim(), fee: $("s-fee").value, ticketPrice: $("s-ticket").value };
-      ui.editingSettings = false; data.settings = s;
-      persist("saveSettings", [s, by]);
+      ui.editingSettings = false;
+      const oldPrice = String(data.settings.ticketPrice || "");
+      data.settings = s;
+      persist("saveSettings", [s, by]).then(() => { if (s.ticketPrice !== oldPrice) kvSave("cfg-ticketPrice", { title: s.ticketPrice }, by, "Cena lístka uložená"); });
       return;
     }
     const kind = form.dataset.kind; if (!kind) return;
@@ -992,9 +1008,12 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
       const by = $("ed-by").value.trim(); store.set("stuzkova-meno", by);
       const names = [...(ui.pointSel || pointState()[form.dataset.id].names)];
       const id = form.dataset.id; ui.edit = null; ui.pointSel = null;
-      const row = data.points.find((r) => r.id === id);
-      if (row) row.names = names.join(NAME_SEP); else data.points.push({ id, names: names.join(NAME_SEP), done: "" });
-      persist("saveItem", ["points", { id, names: names.join(NAME_SEP) }, by]);
+      kvSave(id, { title: names.join(NAME_SEP) }, by);
+      return;
+    }
+    if (kind === "song") {
+      const by = $("ed-by").value.trim(); store.set("stuzkova-meno", by); ui.edit = null;
+      kvSave("song-" + form.dataset.id, { title: JSON.stringify({ song: $("ed-song").value.trim(), songLink: $("ed-songLink").value.trim(), songStart: $("ed-songStart").value.trim() }) }, by);
       return;
     }
     if (kind === "seat") { saveSeat(form.dataset.id, form.dataset.table, $("seat-name").value.trim(), $("ed-by").value.trim()); return; }
@@ -1048,8 +1067,8 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     if (act === "sale-quick") { if (!ui.busy) recordSale(Number(el.dataset.n), null); return; }
     if (act === "sale-del") {
       if (el.dataset.confirm !== "1") { el.dataset.confirm = "1"; el.textContent = "Naozaj?"; return; }
-      const id = el.dataset.id; data.sales = data.sales.filter((x) => x.id !== id);
-      persist("deleteItem", ["sales", id, whoAmI() || "neznámy"], "Predaj zmazaný"); return;
+      const id = el.dataset.id; data.program = data.program.filter((x) => x.id !== id); normalize();
+      persist("deleteItem", ["program", id, whoAmI() || "neznámy"], "Predaj zmazaný"); return;
     }
     if (act === "songs-copy") {
       const text = "Nástupové piesne – Stužková " + (data.settings.className || "4.NA") + "\n" + djListText();
@@ -1100,16 +1119,12 @@ button.big { font-size: 16px; padding: 14px 18px; display: inline-flex; gap: 8px
     if (el.id === "prog-who") { ui.progWho = el.value; render(); return; }
     if (el.dataset && el.dataset.act === "prize-done") {
       const id = el.dataset.id, done = el.checked ? "Áno" : "";
-      const row = data.points.find((r) => r.id === id);
-      if (row) row.done = done; else data.points.push({ id, names: "", done });
-      persist("saveItem", ["points", { id, done }, whoAmI() || "neznámy"], done ? "Vybavené" : "Uložené");
+      kvSave(id, { time: done }, null, done ? "Vybavené" : "Uložené");
       return;
     }
     if (el.dataset && el.dataset.act === "point-done") {
       const id = el.dataset.id, done = el.checked ? "Áno" : "";
-      const row = data.points.find((r) => r.id === id);
-      if (row) row.done = done; else data.points.push({ id, names: "", done });
-      persist("saveItem", ["points", { id, done }, whoAmI() || "neznámy"], done ? "Označené ako pripravené" : "Uložené");
+      kvSave(id, { time: done }, null, done ? "Označené ako pripravené" : "Uložené");
     }
   });
   document.addEventListener("input", (ev) => {
